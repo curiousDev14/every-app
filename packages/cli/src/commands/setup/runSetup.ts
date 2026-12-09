@@ -112,7 +112,7 @@ import {
   waitForSetupLink,
   type GatewayOwner,
 } from "@/lib/gateway/setup-link";
-import { CLI, thisCommand } from "@/lib/output/command";
+import { CLI, thisCommand, thisCommandWithout } from "@/lib/output/command";
 import { stepInsteadOfDone, type EventSink } from "@/lib/output/events";
 import { askText, choose, confirmYesAtTerminal } from "@/lib/output/prompt";
 import { deployGatewayRelease, gatewayTarget } from "./deployGateway";
@@ -128,6 +128,8 @@ export interface SetupFlags {
   name?: string;
   /** The Gateway release to deploy: a GitHub repository or release URL, a tarball's URL, or a file (lib/gateway/source.ts). */
   release?: string;
+  /** What a new Gateway is: self_hosted (the default) or hosted; set with its first upload. */
+  mode?: DeploymentMode;
   "account-id"?: string;
   "force-dns"?: boolean;
   /** Replace a live Gateway newer than the one this run deploys. */
@@ -149,7 +151,7 @@ export interface SetupFlags {
 }
 
 /** `update` takes setup's flags, but those only a new Gateway needs. */
-export type GatewayDeployFlags = Omit<SetupFlags, "domain" | "name" | "no-access" | "team" | "no-telemetry"> & {
+export type GatewayDeployFlags = Omit<SetupFlags, "domain" | "name" | "mode" | "no-access" | "team" | "no-telemetry"> & {
   /** The Gateway to update, when the login sees several: its URL or its name. */
   gateway?: string;
 };
@@ -436,6 +438,7 @@ export async function installGateway({
       gatewayWorker: gatewayNamesHere.worker,
     },
   });
+  assertModeUnchanged(live, flags.mode);
 
   // What this run deploys, before anything is asked or created.
   const source = await deps.source();
@@ -497,7 +500,7 @@ export async function installGateway({
     deps,
   });
 
-  const mode = live?.deploymentMode ?? "self_hosted";
+  const mode = live?.deploymentMode ?? flags.mode ?? "self_hosted";
 
   // Its owner.
   const { owner, created } = await ensureOwner({
@@ -978,6 +981,7 @@ async function deployOrRepairGateway({
       allowDowngrade: flags.downgrade,
       checkedDomains,
       releaseName: name,
+      deploymentMode: flags.mode,
       sleep: deps.seams?.sleep,
       leaseWaitMs: deps.seams?.leaseWaitMs,
       certificates: deps.seams?.certificates,
@@ -1331,3 +1335,31 @@ const terminalPrompts: SetupPrompts = {
       },
     }),
 };
+
+/** The modes as a person reads them. */
+const MODE_NAMES: Readonly<Record<DeploymentMode, string>> = {
+  self_hosted: "self-hosted",
+  hosted: "hosted",
+};
+
+/**
+ * --mode decides what a new Gateway is: its first upload sets
+ * GATEWAY_DEPLOYMENT_MODE, and nothing changes it after
+ * (docs/hosted-vision.md, invariant 2). On a live Gateway the flag may only
+ * say what its install row recorded.
+ */
+function assertModeUnchanged(
+  live: InstallRecord | null,
+  mode: DeploymentMode | undefined,
+): void {
+  if (!mode || !live?.deploymentMode || live.deploymentMode === mode) return;
+  throw new EveryAppError(
+    "MODE_CHANGE_UNSUPPORTED",
+    `This Gateway is ${MODE_NAMES[live.deploymentMode]} and can't be switched to ${MODE_NAMES[mode]}`,
+    {
+      rerun: thisCommandWithout("--mode"),
+      rerunNote: "(without --mode) to update it as it is",
+      data: { installed: live.deploymentMode, requested: mode },
+    },
+  );
+}

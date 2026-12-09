@@ -17,6 +17,13 @@ export const setupCommand = buildCommand({
           "Where the Gateway lives: any hostname under one of the account's domains, e.g. apps.example.com (asked at a terminal)",
         optional: true,
       },
+      mode: {
+        kind: "enum",
+        values: ["self_hosted", "hosted"],
+        brief:
+          "What a new Gateway is: self_hosted (your own install, the default) or hosted (open sign-up, shared first-party apps); set once, at install",
+        optional: true,
+      },
       "account-id": {
         kind: "parsed",
         parse: String,
@@ -99,6 +106,10 @@ export const setupCommand = buildCommand({
       "  5. Puts Cloudflare Access in front of the Gateway (asked at a terminal, Yes by default;",
       "     with --yes or --json, done without asking). An account with no Zero Trust team needs",
       "     its name: asked at a terminal, else --team",
+      "",
+      "--mode hosted installs the hosted Gateway instead (docs/runbooks/hosted-install.md): open",
+      "sign-up into personal organizations and shared first-party apps (deploy --shared). The mode",
+      "is set with the first upload and never changes after.",
       "",
       "With --json, a run that stops on something only a person can do exits 2 with action_required.",
       `Then: ${CLI} create ../my-app, cd into it, ${CLI} dev, ${CLI} deploy.`,

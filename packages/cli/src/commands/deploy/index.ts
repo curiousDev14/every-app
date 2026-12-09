@@ -14,7 +14,7 @@ import { deployApp } from "./deployApp";
  * `everyapp install <source>` (commands/install), and packing one is
  * `everyapp release` (commands/release).
  */
-export async function deploy(flags: AppDeployFlags): Promise<void> {
+export async function deploy(flags: AppDeployFlags & { shared?: boolean }): Promise<void> {
   await runCommand(flags, async (out) => {
     const cwd = process.cwd();
     const result = await deployApp({
@@ -30,6 +30,7 @@ export async function deploy(flags: AppDeployFlags): Promise<void> {
       forceDns: flags["force-dns"],
       enableEmailRouting: flags["enable-email-routing"],
       replaceMx: flags["replace-mx"],
+      shared: flags.shared,
       waitForLive: !flags["no-wait"],
       registerProviders: flags["register-providers"],
       yes: flags.yes,

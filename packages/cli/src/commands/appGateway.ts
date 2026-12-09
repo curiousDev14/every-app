@@ -10,9 +10,10 @@ import { EveryAppError } from "@/lib/errors";
 import { readInstall, type InstallRecord } from "@/lib/gateway/install";
 import { liveGatewaySource } from "@/lib/gateway/liveRelease";
 import { reconcileGateway } from "@/lib/gateway/reconcile";
-import { register, type Deployer } from "@/lib/gateway/registry";
+import { register, type Deployer, type RegisterInput } from "@/lib/gateway/registry";
 import type { CandidateRelease, GatewayRelease } from "@/lib/gateway/release";
 import type { EveryAppCliManifest } from "@/lib/manifest";
+import { CLI } from "@/lib/output/command";
 import type { EventSink } from "@/lib/output/events";
 import { cliVersion } from "@/lib/version";
 import { LiveWaitVerb, waitForLive, type LiveWaitSeams } from "./deploy/steps/waitForLive";
@@ -70,6 +71,7 @@ export function registerFromManifest(
     /** Names the organization created when the gateway has none yet. */
     accountName: string | null;
   },
+  options: Pick<RegisterInput, "scope"> = {},
 ) {
   return register(registry, {
     appSlug: manifest.id,
@@ -80,7 +82,23 @@ export function registerFromManifest(
     gatewayName: names.name,
     deployer,
     organizationName: accountName ?? "",
+    ...options,
   });
+}
+
+/**
+ * Shared apps are the hosted Gateway's: one self-hosted (or of no recorded
+ * mode) has none, and nothing registers one there.
+ */
+export function assertSharedApps(
+  install: Pick<InstallRecord, "deploymentMode" | "gatewayHost">,
+): void {
+  if (install.deploymentMode === "hosted") return;
+  throw new EveryAppError(
+    "SHARED_APPS_UNAVAILABLE",
+    `Shared apps need a hosted Gateway; https://${install.gatewayHost} is ${install.deploymentMode?.replace("_", "-") ?? "of no recorded mode"}`,
+    { fix: `deploy it as your organization's own app: ${CLI} deploy, without --shared, from its directory` },
+  );
 }
 
 /** What an app command that couldn't bind leaves in place. */

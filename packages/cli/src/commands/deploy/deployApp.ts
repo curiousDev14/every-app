@@ -70,6 +70,7 @@ import {
   awaitLive,
   bindIfNeeded,
   gatewayFor,
+  assertSharedApps,
   registerFromManifest,
   type ReconcileSeams,
 } from "@/commands/appGateway";
@@ -199,6 +200,12 @@ interface DeployAppOptions {
    * first visit.
    */
   waitForLive?: boolean;
+  /**
+   * Register a shared app (`--shared`): hosted Gateways only, by the
+   * platform organization's owners and admins. Unset, a registered app
+   * keeps its scope and a new one is the organization's own.
+   */
+  shared?: boolean;
   /**
    * `--register-providers`: register the providers the app bundles
    * (`.everyapp/providers`, a release's `providers`) without asking.
@@ -483,11 +490,17 @@ async function deploySteps(
     );
   }
 
+  if (options.shared) assertSharedApps(install);
+
   // 2. Register: the rules name everything.
   const { plan, organization, hasOwner } = await registerFromManifest(
     registry,
     { manifest, install, names, deployer, accountName },
+    options.shared ? { scope: "shared" } : {},
   );
+  const shared = plan.app.scope === "shared";
+  // A redeploy that didn't ask keeps a shared app shared: still hosted only.
+  if (shared) assertSharedApps(install);
   const hostname = plan.app.hostname!;
   const workerName = plan.app.workerName!;
   const isNew = plan.kind !== "existing";
@@ -571,6 +584,7 @@ async function deploySteps(
         gatewayUrl,
         gatewayWorker: names.worker,
         identityPublicKeys: [identityKey],
+        shared,
         secrets: appSecrets,
         readEmail: () => readAppEmail(registry, plan.app.id),
         // The installation's senders are its own to set, on a Gateway that takes them.

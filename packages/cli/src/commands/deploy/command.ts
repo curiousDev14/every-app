@@ -13,6 +13,12 @@ export const deployCommand = buildCommand({
       gateway: gatewayFlag,
       "account-id": accountFlag,
       ...appTakeoverFlags,
+      shared: {
+        kind: "boolean",
+        brief:
+          "Deploy a shared app: one Worker every organization's members can open (hosted Gateway; platform organization owners and admins)",
+        optional: true,
+      },
       "no-wait": {
         kind: "boolean",
         brief:
@@ -53,6 +59,11 @@ export const deployCommand = buildCommand({
       "Worker, its data and the Gateway's state stay) and asks first (--yes for CI); the old hostname",
       "keeps working. When no app has or had any of the previous ids, there is nothing to rename and the",
       "app is deployed as a new one.",
+      "",
+      "--shared (a hosted Gateway only) registers a first-party app every organization's members can",
+      "open, owned by the platform organization; its Worker gets EVERYAPP_SHARED and no",
+      "EVERY_APP_ORG_ID. An app keeps the scope it was registered with: a redeploy without --shared",
+      "keeps it shared.",
       "",
       "Install and build output goes to a log file. Safe to run again.",
       "",

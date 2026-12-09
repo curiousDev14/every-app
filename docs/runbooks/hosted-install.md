@@ -1,6 +1,6 @@
 # Hosted Install
 
-> The hosted tier is post-launch. The CLI's hosted-only surface (`setup --mode hosted`, `deploy --shared`, `register`, deploy-key deploys) was removed on 2026-10-24 and is restorable from commit `5ef30882`; the contract is `docs/hosted-vision.md`. The hosted security contracts (hosted sign-up, shared apps, the dispatch tier and egress, per-host sessions, the deploy API and its response contract) are in `git show 673bed8c8:docs/security-model.md`; `docs/security.md` keeps their boundary, B8.
+> The hosted tier is post-launch. The CLI's hosted-only surface was removed on 2026-10-24; `setup --mode hosted` and `deploy --shared` are back (2026-12), while `register` and deploy-key deploys are still restorable from commit `5ef30882`; the contract is `docs/hosted-vision.md`. The hosted security contracts (hosted sign-up, shared apps, the dispatch tier and egress, per-host sessions, the deploy API and its response contract) are in `git show 673bed8c8:docs/security-model.md`; `docs/security.md` keeps their boundary, B8.
 
 The hosted Gateway (`app.everyapp.com`) is our own install of the same
 Gateway a customer self-hosts, with the hosted policy
@@ -30,20 +30,18 @@ From a checkout of the repository, logged in to our Cloudflare account
 (`npx cf auth login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`):
 
 ```sh
-pnpm everyapp setup --domain app.everyapp.com --mode hosted   # --mode removed (5ef30882)
+pnpm everyapp setup --domain app.everyapp.com --mode hosted
 ```
-
-`--mode` was removed on 2026-10-24 (`5ef30882`, `packages/cli/src/commands/setup/`); the paragraph below describes it as it was.
 
 This is the self-host install with one difference: the Gateway's first
 upload sets `GATEWAY_DEPLOYMENT_MODE=hosted`, and the install record keeps
 the mode (`pnpm everyapp status` shows `· hosted` after the Gateway's URL). The mode never
-changes after the first upload; `setup --mode self_hosted` (removed) on this Gateway
+changes after the first upload; `setup --mode self_hosted` on this Gateway
 stops with `MODE_CHANGE_UNSUPPORTED`. Once the first upload has succeeded,
 later runs need no `--mode`, and a Gateway Worker deleted by hand comes
 back, on the next `setup` or deploy, with the mode the install record keeps.
-Until then, pass `--mode hosted` (removed) on every run: a run that resumes an install
-stopped before its first upload, without `--mode` (removed), installs `self_hosted`
+Until then, pass `--mode hosted` on every run: a run that resumes an install
+stopped before its first upload, without `--mode`, installs `self_hosted`
 and keeps it.
 
 Leave `setup` waiting at the owner step (below) or stop it and run it again
@@ -129,16 +127,14 @@ refuse a Gateway whose install record isn't `hosted`
 An app the CLI builds, from its directory:
 
 ```sh
-pnpm everyapp deploy --shared   # --shared removed (5ef30882)
+pnpm everyapp deploy --shared
 ```
-
-`--shared` was removed on 2026-10-24 (`5ef30882`, `packages/cli/src/commands/deploy/`); the paragraph below describes it as it was.
 
 It deploys as any app does, with two differences: the row is shared (nobody
 is granted it, and it has no "Available to everyone" switch), and the Worker
-gets no `EVERY_APP_ORG_ID`, since it serves every organization. An app keeps
+gets `EVERYAPP_SHARED=1` and no `EVERY_APP_ORG_ID`, since it serves every organization. An app keeps
 the scope it was registered with: later deploys, and `secret set|unset`
-(which redeploy it), keep it shared with or without `--shared` (removed), and still
+(which redeploy it), keep it shared with or without `--shared`, and still
 need a platform owner or admin. An organization app's id can't become a
 shared one (`APP_SCOPE_MISMATCH`; delete it and pick another id). Deleting a
 shared app (`everyapp delete`) cuts every organization off from it, so it
