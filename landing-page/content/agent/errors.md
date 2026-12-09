@@ -337,6 +337,8 @@ A required argument is missing (exit 252). See `data.usage`.
 The app has no `cloudflare.config.ts`. Copy the starter's.
 ### MISSING_FLAG_VALUE
 A flag needs a value, or a required flag is missing (exit 252).
+### MODE_CHANGE_UNSUPPORTED
+`setup --mode` names another mode than the live Gateway's. A Gateway's mode is set with its first upload and never changes; run `setup` without `--mode`.
 ### NESTED_APP
 `create` was run inside an app. Run it from the directory that holds your apps.
 ### NETWORK_ERROR
@@ -515,6 +517,8 @@ One value can't set several names. Run it once per name.
 No value and no terminal to ask. Use `--from-env <VAR>` or pipe the value; better, have the person run it in a terminal.
 ### SETTING_VALUE_INVALID
 The value doesn't fit the setting (the message says what it takes, like `true` or `false`).
+### SHARED_APPS_UNAVAILABLE
+`deploy --shared` (or a redeploy of a shared app) on a Gateway that isn't hosted. Deploy it without `--shared`, as the organization's own app.
 ### SHARED_APP_FORBIDDEN
 Only an owner or admin of the platform organization may deploy or delete a shared app.
 ### SHARED_APP_NOT_PLATFORM

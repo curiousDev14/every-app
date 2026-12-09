@@ -183,6 +183,12 @@ export interface AppInstallInput {
   /** The Gateway's own Worker, which the app's GATEWAY binding names. */
   gatewayWorker: string;
   identityPublicKeys: string[];
+  /**
+   * A shared app (first-party, on the hosted Gateway): one Worker for every
+   * organization. Its Workers get EVERYAPP_SHARED instead of
+   * EVERY_APP_ORG_ID, and take each request's organization from its identity.
+   */
+  shared?: boolean;
   /** Hyperdrive origins and Secrets Store values (the app's secrets file, or the install form). */
   secrets?: AppSecrets;
   /** More values for every Worker's version: the app's secrets and settings the install form set. */
@@ -366,6 +372,7 @@ export async function installApp<C>(
     deletedDurableObjects,
     helperWorkers: helpers.map((helper) => helper.workerName),
     declared: manifest.resources,
+    shared: input.shared,
   };
   await ports.build?.(target);
   const workers = await installBuildOutput(target, helpers, ports);
@@ -440,7 +447,8 @@ export async function installApp<C>(
     ...(await initialValuesToWrite(input, ports)),
     ...input.values,
     GATEWAY_URL: input.gatewayUrl,
-    EVERY_APP_ORG_ID: input.organizationId,
+    // A shared app serves every organization: nothing pins it to one.
+    ...(input.shared ? {} : { EVERY_APP_ORG_ID: input.organizationId }),
   };
 
   // Helper Workers first: the app's Worker binds them, so each must be

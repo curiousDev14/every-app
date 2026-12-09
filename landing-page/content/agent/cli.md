@@ -135,6 +135,8 @@ No Gateway in any account the login sees, and none named? At a terminal it offer
 
 A rename: change id in everyapp.config.ts and list the old one under previousIds. When the new id isn't registered and a previous one is, the deploy shows what moves (the id and hostname; the Worker, its data and the Gateway's state stay) and asks first (--yes for CI); the old hostname keeps working. When no app has or had any of the previous ids, there is nothing to rename and the app is deployed as a new one.
 
+--shared (a hosted Gateway only) registers a first-party app every organization's members can open, owned by the platform organization; its Worker gets EVERYAPP_SHARED and no EVERY_APP_ORG_ID. An app keeps the scope it was registered with: a redeploy without --shared keeps it shared.
+
 Install and build output goes to a log file. Safe to run again.
 
 Someone else's published app: everyapp install <url>. To publish this one: everyapp release.
@@ -145,6 +147,7 @@ Someone else's published app: everyapp install <url>. To publish this one: every
 - `--enable-email-routing`: Turn on Email Routing for the app's inbound domains that don't route mail yet (locks their MX and SPF records to Cloudflare)
 - `--replace-mx`: Turn on Email Routing even for a domain whose MX records deliver its mail elsewhere (Google Workspace...): they are replaced, and that mail stops arriving there
 - `--register-providers`: Register the providers the app bundles, which tell the Gateway where to send their keys (--yes doesn't)
+- `--shared`: Deploy a shared app: one Worker every organization's members can open (hosted Gateway; platform organization owners and admins)
 - `--no-wait`: Don't wait for the app to go live; the Gateway makes it live within a minute, or on its first visit
 - `--yes`: With no Gateway yet, install one at apps.<zone> without asking, and rename the app previousIds names without asking (never Cloudflare's own questions, or replacing a Worker changed outside everyapp)
 
@@ -252,9 +255,12 @@ A fresh install takes 5 to 20 minutes, most of it waiting for you at the owner l
 4. Opens a one-time link to create the owner account and waits up to 15 minutes for it; in CI there is no link, and the run ends with a warning to run setup at a terminal
 5. Puts Cloudflare Access in front of the Gateway (asked at a terminal, Yes by default; with --yes or --json, done without asking). An account with no Zero Trust team needs its name: asked at a terminal, else --team
 
+--mode hosted installs the hosted Gateway instead (docs/runbooks/hosted-install.md): open sign-up into personal organizations and shared first-party apps (deploy --shared). The mode is set with the first upload and never changes after.
+
 With --json, a run that stops on something only a person can do exits 2 with action_required. Then: everyapp create ../my-app, cd into it, everyapp dev, everyapp deploy. More: https://everyapp.com/docs/quickstart
 
 - `--domain <value>`: Where the Gateway lives: any hostname under one of the account's domains, e.g. apps.example.com (asked at a terminal)
+- `--mode self_hosted|hosted`: What a new Gateway is: self_hosted (your own install, the default) or hosted (open sign-up, shared first-party apps); set once, at install
 - `--account-id <value>`: The Cloudflare account of the Gateway, or with none yet, the one to install it in (default: CLOUDFLARE_ACCOUNT_ID, or the only one)
 - `--name <name>`: A second Gateway in the same Cloudflare account, by name (1 to 16 lowercase letters or digits)
 - `--release <value>`: The Gateway release to deploy: a GitHub repository URL (its latest release) or release page, a release tarball's URL, or a downloaded every-app-gateway-release.tar.gz (default: this checkout's build, or without a checkout, the published release for this everyapp version)
